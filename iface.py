@@ -1,5 +1,3 @@
-import ipaddress
-
 from pathlib import Path
 
 from errors.iface import IfaceNotExists
@@ -8,12 +6,7 @@ from errors.network import AddressOverflowException
 
 from config import Config
 
-from configs.user import UserConfig
-
-from schemas.iface import IfaceSchema
-from schemas.peer import PeerSchema
-
-from settings import CLIENTS_DIR, AWG_DIR
+from settings import AWG_DIR
 
 from utils import gen_private_key, gen_public_key
 
@@ -30,8 +23,7 @@ class Iface:
         self._config = Config(self._iface_config_fp)
         self._public_key = (self._iface_dir_fp / "public.key").read_text()
 
-    def get_iface(self) -> dict:
-        return self._config.get_iface()
+    def get_iface(self) -> dict: return self._config.get_iface()
 
     def get_peers(self) -> list:
         return self._config.get_peers()
@@ -73,20 +65,21 @@ class Iface:
     def stop_peer(self, peer) -> None: ...
 
     def _get_available_address(self):
-        max_host = "2"
+        max_host = 2
 
         peers = self.get_peers()
 
         for peer in peers:
-            address = peer["Address"].split("/")[0]
-            last_octet = address.split(".")[-1]
+            address = peer["AllowedIPs"].split("/")[0]
+            last_octet = int(address.split(".")[-1])
 
-            if last_octet > "254":
+            if last_octet > 254:
+                print(f"Address: {address}", f"LastOctet: {last_octet}")
                 raise AddressOverflowException
 
             max_host = max(max_host, last_octet)
 
-        max_host = f"{int(max_host) + 1}"
+        max_host = f"{max_host + 1}"
         iface_addr = self._config.get_iface()["Address"].split("/")[0].split(".")
-        iface_addr[-1] = max_host
+        iface_addr[-1] = f"{max_host}"
         return ".".join(iface_addr)

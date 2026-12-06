@@ -1,12 +1,14 @@
 from dataclasses import dataclass
 
+from schemas.params import ParamsSchema
+
 
 @dataclass
 class IfaceSchema:
     name: str
     address: str
     private_key: str
-    params: dict
+    params: ParamsSchema
     port: int | None = None
     dns: list[str] | None = None
 
@@ -18,7 +20,6 @@ class IfaceSchema:
         res += f"DNS={','.join(self.dns or ['1.1.1.1', '1.0.0.1', '8.8.8.8', '8.4.4.8'])}\n"
         res += f"ListenPort={self.port}\n" if self.port else ""
         res += f"PrivateKey={self.private_key}\n"
-        for k, v in self.params.items():
-            res += f"{k}={v}\n"
-        res += "\n"
+        res += self.params.dump()
+
         return res
