@@ -4,7 +4,7 @@ from pprint import pprint
 
 from pathlib import Path
 
-from settings import AWG_DIR
+from const import AWG_DIR
 
 
 def gen_private_key() -> str:

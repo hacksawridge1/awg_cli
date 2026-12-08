@@ -1,18 +1,22 @@
 from pathlib import Path
 
-from enums.log import LogType
-from errors.iface import IfaceNotExists
-from errors.user import MultipleUsersWithSameName, UserNotExists, UserExists
+from errors.iface import (
+    IfaceNotExists,
+    PeerSetupError,
+    MultiplePeersWithSameName,
+    PeerNotExists,
+    PeerExists,
+)
 from errors.network import AddressOverflowException
 
-from config import Config
-
-from logger import Logger
-from settings import AWG_DIR
+from const import AWG_DIR
 
 from utils import gen_private_key, gen_public_key, get_public_addr
 
-from schemas.peer import PeerSchema
+from models.peer import PeerSchema
+
+from lib.config import Config
+
 
 class Iface:
     def __init__(self, name: str) -> None:
@@ -39,9 +43,9 @@ class Iface:
             )
         )
         if len(filtered) > 1:
-            raise MultipleUsersWithSameName(name, filtered)
+            raise MultiplePeersWithSameName(name, filtered)
         elif len(filtered) == 0:
-            raise UserNotExists(name)
+            raise PeerNotExists(name)
         else:
             return filtered[0]
 
@@ -49,7 +53,7 @@ class Iface:
         path_to_peer_dir = Path(AWG_DIR) / self._name / "clients" / name
 
         if path_to_peer_dir.exists():
-            raise UserExists(name)
+            raise PeerExists(name)
 
         peer_config_path = path_to_peer_dir / f"{self._name}.conf"
         peer_private_key_path = path_to_peer_dir / "private.key"
@@ -65,8 +69,7 @@ class Iface:
         try:
             public_address = get_public_addr()
         except FileNotFoundError as e:
-            Logger.write(LogType.ERROR, f"{e}")
-            return
+            raise PeerSetupError(name, f"{e}")
 
         peer = PeerSchema(
             name, peer_public_key, allowed_ips=peer_address, endpoint=public_address

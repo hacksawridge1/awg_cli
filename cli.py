@@ -3,18 +3,19 @@
 import os
 import sys
 
-from pprint import pprint
-
 from argparse import ArgumentParser
 
-from errors.iface import IfaceNotExists
+from errors.iface import (
+    IfaceNotExists,
+    PeerSetupError,
+    MultiplePeersWithSameName,
+    PeerExists,
+    PeerNotExists,
+)
 
-from errors.user import MultipleUsersWithSameName, UserExists, UserNotExists
-from logger import Logger
+from logger import Logger, LogType
 
 from utils import get_script_dir, _print
-
-from enums.log import LogType
 
 from iface import Iface
 
@@ -29,7 +30,7 @@ def main():
 
     if os.getuid() != 0:
         Logger.write(LogType.ERROR, "Скрипт должен выполняться от рута")
-        sys.exit(1)
+        return 1
 
     arguments_parser = ArgumentParser("AWG MANAGER")
     arguments_parser.add_argument("-i", "--iface", required=True)
@@ -43,39 +44,43 @@ def main():
 
     args = arguments_parser.parse_args()
 
-    try: 
+    try:
         iface = Iface(args.iface)
     except IfaceNotExists as e:
         Logger.write(LogType.ERROR, f"{e}")
-        sys.exit(1)
+        return 1
 
     if args.add:
         try:
             iface.add_peer(args.add)
-        except UserExists as e:
+        except (PeerExists, PeerSetupError) as e:
             Logger.write(LogType.ERROR, f"{e}")
-            sys.exit(1)
+            return 1
+        return 0
     elif args.list:
         peers = iface.get_peers()
         _print(peers, args.H)
+        return 0
     elif args.get:
         try:
             peer = iface.get_peer(args.get)
-        except (UserNotExists, MultipleUsersWithSameName) as e:
+        except (PeerNotExists, MultiplePeersWithSameName) as e:
             Logger.write(LogType.ERROR, f"{e}")
-            sys.exit(1)
+            return 1
 
         _print(peer)
+        return 0
     elif args.delete:
         try:
             iface.delete_peer(args.delete)
-        except (UserNotExists, MultipleUsersWithSameName) as e:
+        except (PeerNotExists, MultiplePeersWithSameName) as e:
             Logger.write(LogType.ERROR, f"{e}")
-            sys.exit(1)
+            return 1
+        return 0
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(1)

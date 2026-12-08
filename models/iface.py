@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from schemas.params import ParamsSchema
+from models.params import ParamsSchema
 
 
 @dataclass
