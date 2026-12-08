@@ -1,15 +1,18 @@
 from pathlib import Path
 
+from enums.log import LogType
 from errors.iface import IfaceNotExists
 from errors.user import MultipleUsersWithSameName, UserNotExists, UserExists
 from errors.network import AddressOverflowException
 
 from config import Config
 
+from logger import Logger
 from settings import AWG_DIR
 
-from utils import gen_private_key, gen_public_key
+from utils import gen_private_key, gen_public_key, get_public_addr
 
+from schemas.peer import PeerSchema
 
 class Iface:
     def __init__(self, name: str) -> None:
@@ -23,7 +26,8 @@ class Iface:
         self._config = Config(self._iface_config_fp)
         self._public_key = (self._iface_dir_fp / "public.key").read_text()
 
-    def get_iface(self) -> dict: return self._config.get_iface()
+    def get_iface(self) -> dict:
+        return self._config.get_iface()
 
     def get_peers(self) -> list:
         return self._config.get_peers()
@@ -42,23 +46,31 @@ class Iface:
             return filtered[0]
 
     def add_peer(self, name: str) -> None:
-        path_to_user_dir = Path(AWG_DIR) / self._name / "clients" / name
+        path_to_peer_dir = Path(AWG_DIR) / self._name / "clients" / name
 
-        if path_to_user_dir.exists():
+        if path_to_peer_dir.exists():
             raise UserExists(name)
 
-        user_config_path = path_to_user_dir / f"{self._name}.conf"
-        user_private_key_path = path_to_user_dir / "private.key"
-        user_public_key_path = path_to_user_dir / "public.key"
+        peer_config_path = path_to_peer_dir / f"{self._name}.conf"
+        peer_private_key_path = path_to_peer_dir / "private.key"
+        peer_public_key_path = path_to_peer_dir / "public.key"
 
-        user_private_key = gen_private_key()
-        user_public_key = gen_public_key(user_private_key)
-        user_address = self._get_available_address()
+        peer_private_key = gen_private_key()
+        peer_public_key = gen_public_key(peer_private_key)
+        peer_address = self._get_available_address()
 
-        user_private_key_path.write_text(user_private_key)
-        user_public_key_path.write_text(user_public_key)
+        peer_private_key_path.write_text(peer_private_key)
+        peer_public_key_path.write_text(peer_public_key)
 
+        try:
+            public_address = get_public_addr()
+        except FileNotFoundError as e:
+            Logger.write(LogType.ERROR, f"{e}")
+            return
 
+        peer = PeerSchema(
+            name, peer_public_key, allowed_ips=peer_address, endpoint=public_address
+        )
 
     def delete_peer(self, peer) -> None: ...
 

@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import StrEnum
 
-class LogType (Enum):
-    DEBUG = 0
-    INFO = 1
-    ERROR = 2
+class LogType (StrEnum):
+    DEBUG = "DEBUG"
+    INFO = "INFO"
+    ERROR = "ERROR"
 

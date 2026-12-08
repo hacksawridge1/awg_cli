@@ -1,8 +1,10 @@
 import subprocess
 
+from pprint import pprint
+
 from pathlib import Path
+
 from settings import AWG_DIR
-from errors.network import AddressOverflowException
 
 
 def gen_private_key() -> str:
@@ -27,5 +29,22 @@ def sync_config(iface: str) -> None:
     """Синхронизация конфигурации интерфейса"""
     subprocess.run(["awg syncconf", iface, "<(awg-quick strip", iface, ")"], check=True)
 
+
 def get_script_dir() -> Path:
     return Path(__file__).parent
+
+
+def get_public_addr() -> str:
+    if (addr := (Path(AWG_DIR) / "public_address")).exists():
+        return addr.read_text()
+    else:
+        raise FileNotFoundError(
+            f"Файл конфигурации публичного адреса не существует, проверьте путь {AWG_DIR}/public_address..."
+        )
+
+def _print(msg, human_readable: bool = False) -> None:
+    if human_readable:
+        pprint(msg)
+        return
+    print(msg)
+

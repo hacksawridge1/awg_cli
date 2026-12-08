@@ -8,8 +8,11 @@ from pprint import pprint
 from argparse import ArgumentParser
 
 from errors.iface import IfaceNotExists
+
+from errors.user import MultipleUsersWithSameName, UserExists, UserNotExists
 from logger import Logger
-from utils import get_script_dir
+
+from utils import get_script_dir, _print
 
 from enums.log import LogType
 
@@ -20,18 +23,11 @@ def init() -> None:
     (get_script_dir() / "logs").mkdir(0o755, exist_ok=True)
     (get_script_dir() / "logs" / "awg_cli.log").touch(0o644, exist_ok=True)
 
-def _print(msg, human_readable: bool = False) -> None:
-    if human_readable:
-        pprint(msg)
-        return
-    print(msg)
-
 
 def main():
     init()
 
     if os.getuid() != 0:
-        print(f"{LogType.ERROR}: Скрипт должен выполняться от рута")
         Logger.write(LogType.ERROR, "Скрипт должен выполняться от рута")
         sys.exit(1)
 
@@ -50,20 +46,32 @@ def main():
     try: 
         iface = Iface(args.iface)
     except IfaceNotExists as e:
-        print(f"{e}")
         Logger.write(LogType.ERROR, f"{e}")
         sys.exit(1)
 
     if args.add:
-        iface.add_peer(args.add)
+        try:
+            iface.add_peer(args.add)
+        except UserExists as e:
+            Logger.write(LogType.ERROR, f"{e}")
+            sys.exit(1)
     elif args.list:
         peers = iface.get_peers()
         _print(peers, args.H)
     elif args.get:
-        peer = iface.get_peer(args.get)
+        try:
+            peer = iface.get_peer(args.get)
+        except (UserNotExists, MultipleUsersWithSameName) as e:
+            Logger.write(LogType.ERROR, f"{e}")
+            sys.exit(1)
+
         _print(peer)
     elif args.delete:
-        iface.delete_peer(args.delete)
+        try:
+            iface.delete_peer(args.delete)
+        except (UserNotExists, MultipleUsersWithSameName) as e:
+            Logger.write(LogType.ERROR, f"{e}")
+            sys.exit(1)
 
 
 if __name__ == "__main__":

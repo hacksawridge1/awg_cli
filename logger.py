@@ -1,5 +1,6 @@
-import time
 import inspect
+
+from datetime import datetime
 
 from pathlib import Path
 
@@ -17,11 +18,16 @@ class Logger:
             "script": Path(inspect.stack()[0].filename).name,
             "type": type,
             "text": error_str,
-            "timestamp": time.time(),
+            "timestamp": datetime.now(),
         }
+
+        log_str = f"{data['timestamp']}\t{data['type']}\t{data['script']}\t{data['text']}\n"
+
+        print(log_str)
             
         with cls.FP_LOG.open("a", encoding='utf-8') as log:
-            log.write(f"{data['timestamp']}\t{data['type']}\t{data['script']}\t{data['text']}\n")
+            log.write(log_str)
+
 
     @classmethod
     def read(cls) -> list:
