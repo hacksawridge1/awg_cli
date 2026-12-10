@@ -13,8 +13,6 @@ from const import AWG_DIR
 
 from utils import gen_private_key, gen_public_key, get_public_addr
 
-from models.peer import PeerSchema
-
 from lib.config import Config
 
 
@@ -42,8 +40,7 @@ class Iface:
                 lambda i: "#Name" in i and i["#Name"] == name, self._config.get_peers()
             )
         )
-        if len(filtered) > 1:
-            raise MultiplePeersWithSameName(name, filtered)
+        if len(filtered) > 1: raise MultiplePeersWithSameName(name, filtered)
         elif len(filtered) == 0:
             raise PeerNotExists(name)
         else:
@@ -55,7 +52,7 @@ class Iface:
         if path_to_peer_dir.exists():
             raise PeerExists(name)
 
-        peer_config_path = path_to_peer_dir / f"{self._name}.conf"
+        #peer_config_path = path_to_peer_dir / f"{self._name}.conf"
         peer_private_key_path = path_to_peer_dir / "private.key"
         peer_public_key_path = path_to_peer_dir / "public.key"
 
@@ -63,17 +60,50 @@ class Iface:
         peer_public_key = gen_public_key(peer_private_key)
         peer_address = self._get_available_address()
 
-        peer_private_key_path.write_text(peer_private_key)
-        peer_public_key_path.write_text(peer_public_key)
+        # peer_private_key_path.write_text(peer_private_key)
+        # peer_public_key_path.write_text(peer_public_key)
 
         try:
             public_address = get_public_addr()
         except FileNotFoundError as e:
             raise PeerSetupError(name, f"{e}")
 
-        peer = PeerSchema(
-            name, peer_public_key, allowed_ips=peer_address, endpoint=public_address
-        )
+        peer_config_iface = {
+            "#Name": name,
+            "Address": peer_address + "/32",
+            "PrivateKey": peer_private_key,
+            "DNS": self.get_iface().get("DNS", "1.1.1.1"),
+            "Jc": self.get_iface()["Jc"],
+            "Jmin": self.get_iface()["Jmin"],
+            "Jmax": self.get_iface()["Jmax"],
+            "S1": self.get_iface()["S1"],
+            "S2": self.get_iface()["S2"],
+            "S3": self.get_iface()["S3"],
+            "S4": self.get_iface()["S4"],
+            "H1": self.get_iface()["H1"],
+            "H2": self.get_iface()["H2"],
+            "H3": self.get_iface()["H3"],
+            "H4": self.get_iface()["H4"],
+            "I1": self.get_iface().get("I1", "0"),
+            "I2": self.get_iface().get("I2", "0"),
+            "I3": self.get_iface().get("I3", "0"),
+            "I4": self.get_iface().get("I4", "0"),
+            "I5": self.get_iface().get("I5", "0"),
+            }
+
+        peer_config_peer = {
+            "AllowedIPs": "0.0.0.0/0",
+            "Endpoint": public_address,
+            "PublicKey": self._public_key,
+            }
+
+        peer_config_str = "[Interface]\n"
+        peer_config_str += "\n".join([f"{k}={v}" for k, v in peer_config_iface.items()])
+        peer_config_str += "\n\n[Peer]\n"
+        peer_config_str += "\n".join([f"{k}={v}" for k, v in peer_config_peer.items()])
+
+        print(peer_config_str)
+
 
     def delete_peer(self, peer) -> None: ...
 

@@ -36,7 +36,7 @@ def get_script_dir() -> Path:
 
 def get_public_addr() -> str:
     if (addr := (Path(AWG_DIR) / "public_address")).exists():
-        return addr.read_text()
+        return addr.read_text().strip("\n")
     else:
         raise FileNotFoundError(
             f"Файл конфигурации публичного адреса не существует, проверьте путь {AWG_DIR}/public_address..."

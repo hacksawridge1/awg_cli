@@ -15,18 +15,12 @@ from errors.iface import (
 
 from logger import Logger, LogType
 
-from utils import get_script_dir, _print
+from utils import _print
 
 from iface import Iface
 
 
-def init() -> None:
-    (get_script_dir() / "logs").mkdir(0o755, exist_ok=True)
-    (get_script_dir() / "logs" / "awg_cli.log").touch(0o644, exist_ok=True)
-
-
 def main():
-    init()
 
     if os.getuid() != 0:
         Logger.write(LogType.ERROR, "Скрипт должен выполняться от рута")

@@ -27,9 +27,11 @@ class Logger:
             "timestamp": datetime.now(),
         }
 
-        log_str = (
-            f"{data['timestamp']}\t{data['type']}\t{data['script']}\t{data['text']}\n"
-        )
+        # log_str = (
+            # f"{data['timestamp']}\t{data['type']}\t{data['script']}\t{data['text']}\n"
+        # )
+
+        log_str = f"{data['type']} {data['text']}"
 
         print(log_str)
 

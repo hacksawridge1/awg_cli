@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from config_parser import ConfigParser
+from lib.config_parser import ConfigParser
 
 
 class Config:
