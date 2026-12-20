@@ -1,3 +1,6 @@
+import subprocess
+import shutil
+
 from pathlib import Path
 
 from errors.iface import (
@@ -27,6 +30,7 @@ class Iface:
 
         self._config = Config(self._iface_config_fp)
         self._public_key = (self._iface_dir_fp / "public.key").read_text()
+        self._settings_fp = Path(AWG_DIR) / self._name
 
     def get_iface(self) -> dict:
         return self._config.get_iface()
@@ -52,16 +56,13 @@ class Iface:
         if path_to_peer_dir.exists():
             raise PeerExists(name)
 
-        #peer_config_path = path_to_peer_dir / f"{self._name}.conf"
+        peer_config_path = path_to_peer_dir / f"{self._name}.conf"
         peer_private_key_path = path_to_peer_dir / "private.key"
         peer_public_key_path = path_to_peer_dir / "public.key"
 
         peer_private_key = gen_private_key()
         peer_public_key = gen_public_key(peer_private_key)
         peer_address = self._get_available_address()
-
-        # peer_private_key_path.write_text(peer_private_key)
-        # peer_public_key_path.write_text(peer_public_key)
 
         try:
             public_address = get_public_addr()
@@ -102,12 +103,33 @@ class Iface:
         peer_config_str += "\n\n[Peer]\n"
         peer_config_str += "\n".join([f"{k}={v}" for k, v in peer_config_peer.items()])
 
-        print(peer_config_str)
+        path_to_peer_dir.mkdir(0o700)
 
+        peer_config_path.write_text(peer_config_str)
 
-    def delete_peer(self, peer) -> None: ...
+        peer_private_key_path.write_text(peer_private_key)
+        peer_public_key_path.write_text(peer_public_key)
 
-    def stop_peer(self, peer) -> None: ...
+        self._config.add_peer({
+            "#Name": name,
+            "AllowedIPs": peer_address + "/32",
+            "PublicKey": peer_public_key
+            })
+
+        #self._sync()
+
+    def delete_peer(self, name: str) -> None:
+        peer_settings_fp = self._settings_fp / "clients" / name
+
+        if not peer_settings_fp.exists():
+            raise PeerNotExists(name)
+
+        shutil.rmtree(peer_settings_fp.absolute().as_posix())
+
+        self._config.delete_peer(name)
+
+        #self._sync()
+
 
     def _get_available_address(self):
         max_host = 2
@@ -128,3 +150,6 @@ class Iface:
         iface_addr = self._config.get_iface()["Address"].split("/")[0].split(".")
         iface_addr[-1] = f"{max_host}"
         return ".".join(iface_addr)
+
+    def _sync(self) -> None:
+        subprocess.run(["awg syncconf", self._name, "<(awg-quick strip", self._name, ")"], check=True)

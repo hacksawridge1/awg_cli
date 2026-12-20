@@ -47,4 +47,3 @@ def _print(msg, human_readable: bool = False) -> None:
         pprint(msg)
         return
     print(msg)
-
