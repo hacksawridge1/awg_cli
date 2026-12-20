@@ -116,7 +116,7 @@ class Iface:
             "PublicKey": peer_public_key
             })
 
-        #self._sync()
+        self._sync()
 
     def delete_peer(self, name: str) -> None:
         peer_settings_fp = self._settings_fp / "clients" / name
@@ -128,7 +128,7 @@ class Iface:
 
         self._config.delete_peer(name)
 
-        #self._sync()
+        self._sync()
 
 
     def _get_available_address(self):
