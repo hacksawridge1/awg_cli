@@ -21,7 +21,6 @@ from iface import Iface
 
 
 def main():
-
     if os.getuid() != 0:
         Logger.write(LogType.ERROR, "Скрипт должен выполняться от рута")
         return 1
